@@ -6,12 +6,43 @@ such as empirical MI, regularized MI and tree size.
 Maximiliano Rojas - Information and Decision System Group - Universidad de Chile
 """
 
+import functools
 import os
+import timeit
 from itertools import zip_longest
 
 import numpy as np
 import matplotlib.pyplot as plt
 from TSP.tsp_node import TSPNode
+
+# Sample sizes tried to find when this machine benefits from a second thread
+CALIBRATION_SIZES = (5000, 10000, 20000, 40000, 80000)
+
+
+@functools.cache
+def parallel_break_even():
+    """
+    Measures in this machine the lowest number of samples for which two threads grow a tree faster than one. It is done
+    once per process.
+
+    Returns
+    -------
+    float
+        The first of CALIBRATION_SIZES with a gain of at least 10%, infinity if there is none.
+    """
+    data = np.random.default_rng(0).normal(size=(CALIBRATION_SIZES[-1], 2))
+    single, double = TSP(), TSP()
+    double._parallel_depth = lambda n_samples: 1
+    single.grow(data[:100, :1], data[:100, 1:])  # Compiles the code, so it is not measured
+    for n in CALIBRATION_SIZES:
+        x, y = data[:n, :1], data[:n, 1:]
+        single_time, double_time = (
+            min(timeit.repeat(lambda: tsp.grow(x, y), number=1, repeat=5)) for tsp in (single, double)
+        )
+        if double_time < 0.9 * single_time:
+            return n
+    return float("inf")
+
 
 class TSP:
     def __init__(self, l_bn=0.167, w_bn=5e-2, lambda_factor=2.3e-5, split_order="alternate", seed=None, parallel=False):
@@ -39,8 +70,9 @@ class TSP:
         seed : int or None
             Seed of the "random" order, ignored otherwise.
         parallel : bool
-            If True, the tree is grown with several threads when there are enough samples to benefit from it (10000 or
-            more). The results are the same.
+            If True, the tree is grown with several threads when there are enough samples to benefit from it. Each
+            machine measures how many are enough the first time it is needed, see parallel_break_even. The results
+            are the same.
 
         Raises
         ------
@@ -95,10 +127,11 @@ class TSP:
         """
         Returns the number of tree levels whose two children are grown at the same time, 0 to use a single thread.
         """
-        if not self.parallel:
+        cpus = os.process_cpu_count() or 1
+        if not self.parallel or cpus == 1 or n_samples < CALIBRATION_SIZES[0]:
             return 0
-        # Fewer than around 5000 samples per thread are not worth the overhead
-        threads = min(os.process_cpu_count() or 1, n_samples // 5000)
+        # Two threads are worth it from the break-even on, so each one needs half of those samples
+        threads = min(cpus, 2 * n_samples // parallel_break_even())
         return int(np.log2(max(threads, 1)))
 
     def grow(self, x, y):

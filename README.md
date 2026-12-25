@@ -62,7 +62,7 @@ With multivariate samples, `split_order` sets the order in which the dimensions 
 The tree only has a few levels (6 for 2000 samples with the default parameters), so the dimensions that come later may not be split. If no dimension of `X`, or none of `Y`, is split, the estimate is 0.
 
 ### Parallel growth
-`TSP(parallel=True)` grows the tree with several threads when there are 10000 samples or more, smaller samples keep using one. The results are the same. `estimate_mi` and `compute_emi_evolution` accept it too.
+`TSP(parallel=True)` grows the tree with several threads when there are enough samples to benefit from it. Each machine measures how many are enough the first time it is needed in a process, which takes a fraction of a second. The results are the same. `estimate_mi` and `compute_emi_evolution` accept it too.
 
 ## Reference
 [[1](https://sail.usc.edu/publications/files/silva_tit_2012.pdf)] Silva, J. F., & Narayanan, S. (2012). **Complexity-Regularized Tree-Structured Partition for Mutual Information Estimation**. *IEEE Transactions on Information Theory, 58*(3), 1940-1952.
