@@ -1,0 +1,13 @@
+.sidebar-logo {
+  width: 9rem;
+}
+
+.sidebar-brand-text {
+  text-align: center;
+}
+
+.sidebar-group {
+  margin: 0 var(--sidebar-item-spacing-horizontal) 1rem;
+  font-size: var(--sidebar-caption-font-size);
+  text-align: center;
+}

@@ -72,11 +72,13 @@ class TSP:
             Regularization parameter.
         split_order : str or sequence of int
             Order in which the dimensions are split, it is repeated until the cells reach the critical mass:
+
             - "alternate": one dimension of X, one of Y, and so on.
             - "sequential": every dimension of X, then every dimension of Y.
             - "random": a random permutation of the dimensions, drawn once per tree.
             - A sequence with the indices of the dimensions, those of Y come after those of X. It must have every
               dimension, and it can repeat them, e.g., (0, 2, 1, 2) for a 2D X and a 1D Y.
+
             A tree has around log2(1/bn) levels, the dimensions that come later in the order are not split. If this
             leaves out X or Y, the estimate is 0; this can happen with "sequential", "random" or a custom order.
         seed : int or None
