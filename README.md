@@ -1,8 +1,17 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/_static/ids-logo-dark.svg">
+  <img src="docs/_static/ids-logo.svg" alt="Information and Decision Systems Group (IDS), Universidad de Chile" width="180">
+</picture>
+
 # TSP
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 
 Data-driven Mutual Information Estimator based on regularized tree-structured partitions.
+
+Developed by the **[Information and Decision Systems Group (IDS)](https://ingenieria.uchile.cl/portal/investigacion/presentacion/laboratorios/90774/laboratorio-de-informacion-y-decision)**, **Universidad de Chile**.
+
+Documentation and tutorials: [ids-uchile.github.io/TSP](https://ids-uchile.github.io/TSP/)
 
 ## Installation
 
