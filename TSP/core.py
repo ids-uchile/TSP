@@ -8,10 +8,10 @@ Maximiliano Rojas - Information and Decision System Group - Universidad de Chile
 
 import numpy as np
 import matplotlib.pyplot as plt
-from TSPNode import TSPNode
+from TSP.tsp_node import TSPNode
 
 class TSP:
-    def __init__(self, l_bn, w_bn, _lambda):
+    def __init__(self, l_bn=0.167, w_bn=5e-2, lambda_factor=2.3e-5):
         """
         Initialize the TSP instance with the necessary hyperparameters 
         for tree construction and regularization.
@@ -19,10 +19,10 @@ class TSP:
         Parameters
         ----------
         l_bn : float
-            Exponent controlling the critical mass calculation, must lie in (0, 1/3).
+            Exponent of the critical mass, bn = w_bn * n**(-l_bn), must lie in (0, 1/3).
         w_bn : float
-            Coefficient for the critical mass calculation.
-        _lambda : float
+            Weighting factor of the critical mass, bn = w_bn * n**(-l_bn).
+        lambda_factor : float
             Regularization parameter.
         
         Raises
@@ -36,7 +36,7 @@ class TSP:
         self.l_bn = l_bn
         self.w_bn = w_bn
         self.kn = 0
-        self._lambda = _lambda
+        self._lambda = lambda_factor
         self.root = None
         self.dim = 0
         self.n_samples = 0
@@ -45,6 +45,7 @@ class TSP:
         self.tsp_emi = 0.0
         self.tsp_reg_emi = 0.0
         self.tsp_partitions = []
+        self.is_regularized = False
 
     def grow(self, x, y):
         """
@@ -116,7 +117,7 @@ class TSP:
 
         Raises
         ------
-        ValueError
+        RuntimeError
             If no tree (self.root) exists (i.e., grow() has not been called).
 
         Notes
@@ -128,7 +129,7 @@ class TSP:
         """
         # A grown tree is required
         if self.root is None:
-            raise ValueError("Observations not provided.")
+            raise RuntimeError("The TSP must be grown first.")
 
         # The size (number of leaves) of the full-grown tree
         full_tree_size = self.tsp_size
@@ -166,6 +167,7 @@ class TSP:
         # Once pruned, store the results
         self.tsp_reg_emi = -optimal_cost
         self.tsp_reg_size = optimal_size
+        self.is_regularized = True
 
     def minimum_cost_trees(self, treesEMI, full_tree_size):
         """
@@ -245,12 +247,13 @@ class TSP:
 
         Raises
         ------
+        RuntimeError
+            If the tree has not been grown (self.root is None).
         ValueError
-            If the tree has not been grown (self.root is None) 
-            or the data dimension is not 2.
+            If the data dimension is not 2.
         """
         if self.root is None:
-            raise ValueError("Observations not provided.")
+            raise RuntimeError("The TSP must be grown first.")
         if self.dim != 2:
             raise ValueError("The tree can only be visualized for a two dimensional problem.")
 
@@ -338,11 +341,11 @@ class TSP:
 
         Raises
         ------
-        ValueError
+        RuntimeError
             If the tree has not been grown (self.root is None).
         """
         if self.root is None:
-            raise ValueError("Observations not provided.")
+            raise RuntimeError("The TSP must be grown first.")
         return self.tsp_emi
 
     def reg_emi(self):
@@ -352,15 +355,15 @@ class TSP:
         Returns
         -------
         float
-            The regularized EMI value stored in `self.tsp_reg_emi`.
+            The penalized EMI of the pruned tree, i.e., its EMI minus the complexity penalty (eq. 24 of the paper).
 
         Raises
         ------
-        ValueError
-            If the tree has not been grown (self.root is None).
+        RuntimeError
+            If the tree has not been regularized.
         """
-        if self.root is None:
-            raise ValueError("Observations not provided.")
+        if not self.is_regularized:
+            raise RuntimeError("The TSP must be regularized before obtaining the regularized EMI.")
         return self.tsp_reg_emi
 
     def size(self):
@@ -374,11 +377,11 @@ class TSP:
 
         Raises
         ------
-        ValueError
+        RuntimeError
             If the tree has not been grown (self.root is None).
         """
         if self.root is None:
-            raise ValueError("Observations not provided.")
+            raise RuntimeError("The TSP must be grown first.")
         return self.tsp_size
 
     def reg_size(self):
@@ -393,11 +396,11 @@ class TSP:
 
         Raises
         ------
-        ValueError
+        RuntimeError
             If the tree has not been grown (self.root is None).
         """
         if self.root is None:
-            raise ValueError("Observations not provided.")
+            raise RuntimeError("The TSP must be grown first.")
         return self.tsp_reg_size
 
     def partitions(self):
@@ -412,9 +415,9 @@ class TSP:
 
         Raises
         ------
-        ValueError
+        RuntimeError
             If the tree has not been grown (self.root is None).
         """
         if self.root is None:
-            raise ValueError("Observations not provided.")
+            raise RuntimeError("The TSP must be grown first.")
         return self.tsp_partitions

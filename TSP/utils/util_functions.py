@@ -10,33 +10,9 @@ import matplotlib.collections as clt
 import matplotlib.animation as anim
 import matplotlib.pyplot as plt
 import numpy as np
-import sys
-import os
 
 Number = Union[int, float]
 NumberArray = Union[List[Number], np.ndarray]
-
-
-def add_tsp_path(tsp_path: str) -> None:
-    """
-    This function adds the TSP shared object path to the system path; this function also checks if the given path
-    actually contains the TSP file
-
-    Parameters
-    ----------
-    tsp_path: str
-        The string path that contains the TSP shared object
-
-    Raises
-    ------
-    ImportError
-        If the TSP path doesn't exist, or it doesn't contain the TSP shared object
-    """
-    if not os.path.exists(tsp_path):
-        raise ImportError(f"The specified TSP path doesn't exist\ntsp_path: {tsp_path}")
-    if not os.path.exists(f"{tsp_path}/TSP.py"):
-        raise ImportError("The specified TSP path doesn't contain the TSP shared object")
-    sys.path.append(tsp_path)
 
 
 def reshape_array_as_2d(array: np.ndarray) -> np.ndarray:

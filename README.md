@@ -12,25 +12,24 @@ This package now counts with [`uv`](https://docs.astral.sh/uv/), this makes inst
 uv sync
 ```
 
-This command will automatically generate a virtual environment with all that is needed for correctly executing the `TSP` module
+This command will automatically generate a virtual environment with all that is needed for correctly executing the `TSP` module. Run the tests with `uv run pytest`.
 
 ## Usage
-- Python package `TSP.py` example of use.
+- Python package `TSP` example of use.
 ```Python
 import numpy as np
 
 # Import the package
 from TSP import TSP
 
-# Initialize NumPy arrays of shape (n_samples, dim) with random 
-# variables samples in Fortran-contiguous memory order
-X = np.array([...], order='F').reshape(-1, 1)
-Y = np.array([...], order='F').reshape(-1, 1)
+# Initialize NumPy arrays of shape (n_samples, dim) with samples of each variable
+X = np.array([...]).reshape(-1, 1)
+Y = np.array([...]).reshape(-1, 1)
 
 # Initialize the TSP with its parameters
 l_bn = 0.167
 w_bn = 5e-2
-reg_factor = 2.5e-5
+reg_factor = 2.3e-5
 tsp = TSP(l_bn, w_bn, reg_factor)
 
 # Set observations to the estimator
