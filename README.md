@@ -51,6 +51,16 @@ plain_reg_emi = tsp.plain_reg_emi()  # Without subtracting it
 tsp.visualize(X, Y)
 ```
 
+### Split order
+With multivariate samples, `split_order` sets the order in which the dimensions are split. The dimensions of `Y` are numbered after those of `X`.
+
+- `"alternate"` (default): one dimension of `X`, one of `Y`, and so on.
+- `"sequential"`: every dimension of `X`, then every dimension of `Y`.
+- `"random"`: a random permutation, use `seed` to repeat it.
+- A sequence of indices, e.g., `TSP(split_order=(0, 2, 1, 2))` for a 2D `X` and a 1D `Y`.
+
+The tree only has a few levels (6 for 2000 samples with the default parameters), so the dimensions that come later may not be split. If no dimension of `X`, or none of `Y`, is split, the estimate is 0.
+
 ## Reference
 [[1](https://sail.usc.edu/publications/files/silva_tit_2012.pdf)] Silva, J. F., & Narayanan, S. (2012). **Complexity-Regularized Tree-Structured Partition for Mutual Information Estimation**. *IEEE Transactions on Information Theory, 58*(3), 1940-1952.
 

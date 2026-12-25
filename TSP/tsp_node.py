@@ -97,7 +97,7 @@ class TSPNode:
         self.partitions = []
 
     def grow(self, parent, nodeIdx, data, lowerBounds, upperBounds, 
-             Xdim_indicator, dim, kn, projDim):
+             Xdim_indicator, splitDims, kn, projDim):
         """
         Grows the partitioning tree by recursively splitting the dataset. 
         Fixes the 'TypeError' by ensuring 'nodeIdx' is always a NumPy array.
@@ -116,12 +116,12 @@ class TSPNode:
             1D array of length 'dim', the upper bounds of the partition.
         Xdim_indicator : list of bool
             A boolean list indicating which dimensions belong to X (True) or Y (False).
-        dim : int
-            Total number of dimensions in the data.
+        splitDims : list of int
+            Dimensions to split, in order; the list is repeated as the tree gets deeper.
         kn : float or int
             Critical mass threshold for deciding whether to split further.
         projDim : int
-            The dimension index used for the current split operation.
+            The depth of the node, which gives the position in splitDims of the current split operation.
 
         Returns
         -------
@@ -159,14 +159,14 @@ class TSPNode:
 
         # Compute conditional marginal product
         node.condMargProd = node.conditionalMarginalProd(
-            data, lowerBounds, upperBounds, Xdim_indicator, dim, projDim
+            data, lowerBounds, upperBounds, Xdim_indicator, splitDims, projDim
         )
 
         # If enough samples remain to split further
         if (node.n_samples // 2) >= kn:
 
             # Project data onto current dimension
-            proj_axis = projDim % dim
+            proj_axis = splitDims[projDim % len(splitDims)]
             projectedData = data[nodeIdx, proj_axis]
 
             # Find the median index (partial sort)
@@ -200,13 +200,13 @@ class TSPNode:
             node.left = self.grow(
                 node, leftNodeIdx, data,
                 lowerBounds, leftUpper,
-                Xdim_indicator, dim, kn, projDim + 1
+                Xdim_indicator, splitDims, kn, projDim + 1
             )
 
             node.right = self.grow(
                 node, rightNodeIdx, data,
                 rightLower, upperBounds,
-                Xdim_indicator, dim, kn, projDim + 1
+                Xdim_indicator, splitDims, kn, projDim + 1
             )
 
             # Compute mutual information gains for this node
@@ -215,7 +215,7 @@ class TSPNode:
 
         return node
 
-    def conditionalMarginalProd(self, data, lower_bounds, upper_bounds, Xdim_indicator, dim, proj_dim):
+    def conditionalMarginalProd(self, data, lower_bounds, upper_bounds, Xdim_indicator, split_dims, proj_dim):
         """
         Numba-optimized version: uses the JIT-compiled filter_in_bounds(...) 
         to quickly filter samples for X or Y partitions.
@@ -230,10 +230,10 @@ class TSPNode:
             The upper bounds for each dimension of the current partition.
         Xdim_indicator : array-like of bool
             Which dimensions belong to X (True) or Y (False).
-        dim : int
-            The total dimensionality of the data.
+        split_dims : list of int
+            Dimensions to split, in order.
         proj_dim : int
-            The current projection (dimension index) used for partitioning.
+            The depth of the node.
 
         Returns
         -------
@@ -249,7 +249,7 @@ class TSPNode:
         Xdim_indicator = np.asarray(Xdim_indicator, dtype=np.bool_)
 
         # Check if the partition is on X or Y
-        is_x_partition = Xdim_indicator[(proj_dim - 1) % dim]
+        is_x_partition = Xdim_indicator[split_dims[(proj_dim - 1) % len(split_dims)]]
 
         if is_x_partition:
             # Use parent's marginal samples for Y
