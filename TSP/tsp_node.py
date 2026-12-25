@@ -4,11 +4,13 @@ Tree Structured Partition Node class, represents a node (space partition) in the
 Maximiliano Rojas - Information and Decision System Group - Universidad de Chile
 """
 
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 import math
 import numba
 
-@numba.njit
+@numba.njit(nogil=True)
 def filter_in_bounds(data, idx_array, lower_bounds, upper_bounds, Xdim_indicator, is_x_partition):
     """
     Filter the samples in 'idx_array' by checking if they lie within the 
@@ -97,7 +99,7 @@ class TSPNode:
         self.partitions = []
 
     def grow(self, parent, nodeIdx, data, lowerBounds, upperBounds, 
-             Xdim_indicator, splitDims, kn, projDim):
+             Xdim_indicator, splitDims, kn, projDim, parallelDepth=0):
         """
         Grows the partitioning tree by recursively splitting the dataset. 
         Fixes the 'TypeError' by ensuring 'nodeIdx' is always a NumPy array.
@@ -122,6 +124,8 @@ class TSPNode:
             Critical mass threshold for deciding whether to split further.
         projDim : int
             The depth of the node, which gives the position in splitDims of the current split operation.
+        parallelDepth : int
+            Nodes above this depth grow their left subtree in another thread.
 
         Returns
         -------
@@ -196,18 +200,19 @@ class TSPNode:
             # Save the partition info
             node.partitions = [(proj_axis, rightLower, leftUpper)]
 
-            # Recursively grow left and right subtrees
-            node.left = self.grow(
-                node, leftNodeIdx, data,
-                lowerBounds, leftUpper,
-                Xdim_indicator, splitDims, kn, projDim + 1
-            )
-
-            node.right = self.grow(
-                node, rightNodeIdx, data,
-                rightLower, upperBounds,
-                Xdim_indicator, splitDims, kn, projDim + 1
-            )
+            # Recursively grow left and right subtrees, which are independent of each other
+            leftArgs = (node, leftNodeIdx, data, lowerBounds, leftUpper,
+                        Xdim_indicator, splitDims, kn, projDim + 1, parallelDepth)
+            rightArgs = (node, rightNodeIdx, data, rightLower, upperBounds,
+                         Xdim_indicator, splitDims, kn, projDim + 1, parallelDepth)
+            if projDim < parallelDepth:
+                with ThreadPoolExecutor(max_workers=1) as executor:
+                    left = executor.submit(self.grow, *leftArgs)
+                    node.right = self.grow(*rightArgs)
+                    node.left = left.result()
+            else:
+                node.left = self.grow(*leftArgs)
+                node.right = self.grow(*rightArgs)
 
             # Compute mutual information gains for this node
             node.relativeCMIgain = node.getCMIgain()

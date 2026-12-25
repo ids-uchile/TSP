@@ -6,6 +6,7 @@ such as empirical MI, regularized MI and tree size.
 Maximiliano Rojas - Information and Decision System Group - Universidad de Chile
 """
 
+import os
 from itertools import zip_longest
 
 import numpy as np
@@ -13,7 +14,7 @@ import matplotlib.pyplot as plt
 from TSP.tsp_node import TSPNode
 
 class TSP:
-    def __init__(self, l_bn=0.167, w_bn=5e-2, lambda_factor=2.3e-5, split_order="alternate", seed=None):
+    def __init__(self, l_bn=0.167, w_bn=5e-2, lambda_factor=2.3e-5, split_order="alternate", seed=None, parallel=False):
         """
         Initialize the TSP instance with the necessary hyperparameters 
         for tree construction and regularization.
@@ -37,6 +38,9 @@ class TSP:
             leaves out X or Y, the estimate is 0; this can happen with "sequential", "random" or a custom order.
         seed : int or None
             Seed of the "random" order, ignored otherwise.
+        parallel : bool
+            If True, the tree is grown with several threads when there are enough samples to benefit from it (10000 or
+            more). The results are the same.
 
         Raises
         ------
@@ -58,6 +62,7 @@ class TSP:
         self._lambda = lambda_factor
         self.split_order = split_order
         self.seed = seed
+        self.parallel = parallel
         self.root = None
         self.dim = 0
         self.n_samples = 0
@@ -85,6 +90,16 @@ class TSP:
             return list(range(dim))
         pairs = zip_longest(range(x_dim), range(x_dim, dim))
         return [d for pair in pairs for d in pair if d is not None]
+
+    def _parallel_depth(self, n_samples):
+        """
+        Returns the number of tree levels whose two children are grown at the same time, 0 to use a single thread.
+        """
+        if not self.parallel:
+            return 0
+        # Fewer than around 5000 samples per thread are not worth the overhead
+        threads = min(os.process_cpu_count() or 1, n_samples // 5000)
+        return int(np.log2(max(threads, 1)))
 
     def grow(self, x, y):
         """
@@ -145,7 +160,8 @@ class TSP:
             Xdim_indicator,
             self._split_dims(x.shape[1], y.shape[1]),
             kn,
-            projDim=0
+            projDim=0,
+            parallelDepth=self._parallel_depth(n_samples)
         )
 
         # After full growth, collect results; a failed growth leaves the previous state untouched

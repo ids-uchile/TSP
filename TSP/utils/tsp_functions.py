@@ -14,7 +14,7 @@ import numpy as np
 
 def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float = 5e-2,
                 lambda_factor: float = 2.3e-5, split_order: Union[str, Sequence[int]] = "alternate",
-                seed: Optional[int] = None) -> Tuple[float, int, float, int, float]:
+                seed: Optional[int] = None, parallel: bool = False) -> Tuple[float, int, float, int, float]:
     """
     Estimates the mutual information from the samples of two variables X and Y vía TSP, and returns the estimation of
     MI with the size of the tree previous and after the regularization
@@ -36,6 +36,8 @@ def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float =
         Order in which the dimensions are split: "alternate", "sequential", "random" or a sequence of indices, see TSP
     seed: Optional[int]
         Seed of the "random" split order
+    parallel: bool
+        If True, use several threads when there are enough samples to benefit from it, see TSP
 
     Returns
     -------
@@ -49,7 +51,8 @@ def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float =
     """
     x = reshape_array_as_2d(x)
     y = reshape_array_as_2d(y)
-    tsp = TSP(l_bn=l_bn, w_bn=w_bn, lambda_factor=lambda_factor, split_order=split_order, seed=seed)
+    tsp = TSP(l_bn=l_bn, w_bn=w_bn, lambda_factor=lambda_factor, split_order=split_order, seed=seed,
+              parallel=parallel)
     tsp.grow(x=x, y=y)
     prev_size: int = tsp.size()
     prev_emi: float = tsp.emi()
@@ -61,7 +64,8 @@ def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float =
 
 def compute_emi_evolution(x: np.ndarray, y: np.ndarray, stride: int = 1, l_bn: float = 0.167, w_bn: float = 5e-2,
                           lambda_factor: float = 2.3e-5, show_tqdm: bool = False,
-                          split_order: Union[str, Sequence[int]] = "alternate", seed: Optional[int] = None) -> np.ndarray:
+                          split_order: Union[str, Sequence[int]] = "alternate", seed: Optional[int] = None,
+                          parallel: bool = False) -> np.ndarray:
     """
     Function that computes the emi evolution of X and Y from their samples considering a window of growing size over
     the iterations, this window starts at index 0, and ends at index iteration*stride
@@ -85,6 +89,8 @@ def compute_emi_evolution(x: np.ndarray, y: np.ndarray, stride: int = 1, l_bn: f
         Order in which the dimensions are split: "alternate", "sequential", "random" or a sequence of indices, see TSP
     seed: Optional[int]
         Seed of the "random" split order
+    parallel: bool
+        If True, use several threads when there are enough samples to benefit from it, see TSP
     show_tqdm: bool
         Boolean that indicates if tqdm is shown or not
 
@@ -121,7 +127,7 @@ def compute_emi_evolution(x: np.ndarray, y: np.ndarray, stride: int = 1, l_bn: f
     for iter_idx in iter_range:
         iteration_emi: Tuple[float, int, float, int, float] = estimate_mi(x=x[:stride*(iter_idx+1)], y=y[:stride*(iter_idx+1)],
                                                               l_bn=l_bn, w_bn=w_bn, lambda_factor=lambda_factor,
-                                                              split_order=split_order, seed=seed)
+                                                              split_order=split_order, seed=seed, parallel=parallel)
         evolution_output[0, iter_idx] = stride*(iter_idx+1)
         output_idx: int
         for output_idx in range(5):
