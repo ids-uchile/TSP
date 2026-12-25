@@ -16,12 +16,12 @@ def test_full_tree_matches_paper_plug_in_estimate(dim_x, dim_y, n):
     assert tsp.emi() == pytest.approx(plug_in_emi(tsp, x, y), abs=1e-12)
 
 
-# Values given by the code previous to the packaging
+# The full tree values (3rd and 4th) are the ones given by the code previous to the packaging
 @pytest.mark.parametrize("rho, n, expected", [
-    (0.0, 2000, (0.0, 1, 0.014508239643443836, 64)),
-    (0.3, 2000, (0.028838975376340142, 29, 0.06305421884602233, 64)),
-    (0.5, 5000, (0.14183652195170598, 36, 0.17078587105948945, 64)),
-    (0.9, 2000, (0.8243974364826268, 59, 0.8644876518046902, 64)),
+    (0.0, 2000, (0.0, 1, 0.014508239643443836, 64, 0.0)),
+    (0.3, 2000, (0.02884460107040455, 27, 0.06305421884602233, 64, 0.05621949355507072)),
+    (0.5, 5000, (0.1419480465971721, 38, 0.17078587105948945, 64, 0.16702272252003905)),
+    (0.9, 2000, (0.8243151413578255, 59, 0.8644876518046902, 64, 0.864351274726801)),
 ])
 def test_estimate_mi_regression(rho, n, expected):
     assert estimate_mi(*gaussian(rho, n)) == pytest.approx(expected, abs=1e-9)

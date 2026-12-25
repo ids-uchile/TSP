@@ -13,7 +13,7 @@ import numpy as np
 
 
 def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float = 5e-2,
-                lambda_factor: float = 2.3e-5) -> Tuple[float, int, float, int]:
+                lambda_factor: float = 2.3e-5) -> Tuple[float, int, float, int, float]:
     """
     Estimates the mutual information from the samples of two variables X and Y vía TSP, and returns the estimation of
     MI with the size of the tree previous and after the regularization
@@ -34,12 +34,13 @@ def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float =
 
     Returns
     -------
-    Tuple[float, int, float, int]
+    Tuple[float, int, float, int, float]
         A tuple that contains:
-        - The estimated mutual information after the regularization
+        - The estimated mutual information after the regularization, minus the complexity penalty
         - The size of the tree after the regularization
         - The estimated mutual information previous to the regularization
         - The size of the tree previous to the regularization
+        - The estimated mutual information after the regularization, without subtracting the complexity penalty
     """
     x = reshape_array_as_2d(x)
     y = reshape_array_as_2d(y)
@@ -50,7 +51,7 @@ def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float =
     tsp.regularize()
     post_size: int = tsp.reg_size()
     post_emi: float = tsp.reg_emi()
-    return post_emi, post_size, prev_emi, prev_size
+    return post_emi, post_size, prev_emi, prev_size, tsp.plain_reg_emi()
 
 
 def compute_emi_evolution(x: np.ndarray, y: np.ndarray, stride: int = 1, l_bn: float = 0.167, w_bn: float = 5e-2,
@@ -85,13 +86,14 @@ def compute_emi_evolution(x: np.ndarray, y: np.ndarray, stride: int = 1, l_bn: f
     Returns
     -------
     evolution_output: np.ndarray
-        A numpy array that contains the evolution of every value that estimate_mi returns, this array contains 5
+        A numpy array that contains the evolution of every value that estimate_mi returns, this array contains 6
         indexes on its first dimension, every one consists on the following arrays
         - Number of samples
-        - Evolution of the EMI after regularization
+        - Evolution of the EMI after regularization, minus the complexity penalty
         - Evolution of the tree size after regularization
         - Evolution of the EMI previous regularization
         - Evolution of the tree size previous regularization
+        - Evolution of the EMI after regularization, without subtracting the complexity penalty
 
     See also
     --------
@@ -103,14 +105,14 @@ def compute_emi_evolution(x: np.ndarray, y: np.ndarray, stride: int = 1, l_bn: f
     if stride > min_sample_count:
         raise ValueError("The stride value must be less than the minimum between the sample size of x and y")
     total_iterations: int = int(np.floor(min_sample_count/stride))
-    evolution_output: np.ndarray = np.empty(shape=(5, total_iterations))
+    evolution_output: np.ndarray = np.empty(shape=(6, total_iterations))
     iter_idx: int
     iter_range: Union[range, tqdm] = tqdm(range(total_iterations)) if show_tqdm else range(total_iterations)
     for iter_idx in iter_range:
-        iteration_emi: Union[float, int, float, int] = estimate_mi(x=x[:stride*(iter_idx+1)], y=y[:stride*(iter_idx+1)],
+        iteration_emi: Tuple[float, int, float, int, float] = estimate_mi(x=x[:stride*(iter_idx+1)], y=y[:stride*(iter_idx+1)],
                                                               l_bn=l_bn, w_bn=w_bn, lambda_factor=lambda_factor)
         evolution_output[0, iter_idx] = stride*(iter_idx+1)
         output_idx: int
-        for output_idx in range(4):
+        for output_idx in range(5):
             evolution_output[output_idx+1, iter_idx] = iteration_emi[output_idx]
     return evolution_output

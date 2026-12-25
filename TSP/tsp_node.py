@@ -341,6 +341,26 @@ class TSPNode:
                 + (self.right.condJointDist * self.right.getEMI())
             )
 
+    def getBestEMIs(self):
+        """
+        Compute the highest EMI among the pruned versions of this subtree, for every size (number of leaves), using
+        the dynamic programming solution of the paper (eqs. 49 and 50).
+
+        Returns
+        -------
+        np.ndarray
+            Array whose index k has the contribution to the EMI of the best pruned subtree with k+1 leaves.
+        """
+        if self.left is None and self.right is None:
+            return np.zeros(1)
+        left, right = self.left.getBestEMIs(), self.right.getBestEMIs()
+        best = np.full(len(left) + len(right), -np.inf)
+        best[0] = 0.0
+        for i, left_emi in enumerate(left):
+            sizes = slice(i + 1, i + 1 + len(right))
+            best[sizes] = np.maximum(best[sizes], self.absoluteCMIgain + left_emi + right)
+        return best
+
     def getSize(self):
         """
         Recursively count the number of leaf nodes in the subtree rooted at this node.
