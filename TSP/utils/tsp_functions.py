@@ -4,8 +4,8 @@ of mutual information
 
 Camilo Ramírez C. - FCFM - Universidad de Chile
 """
-from utils.util_functions import reshape_array_as_2d
-from utils.tsp import TSP
+from TSP.utils.util_functions import reshape_array_as_2d
+from TSP.core import TSP
 from typing import Union, Tuple
 from tqdm import tqdm
 
@@ -13,7 +13,7 @@ import numpy as np
 
 
 def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float = 5e-2,
-                lambda_factor: float = 2e-5) -> Tuple[float, int, float, int]:
+                lambda_factor: float = 2.3e-5) -> Tuple[float, int, float, int]:
     """
     Estimates the mutual information from the samples of two variables X and Y vía TSP, and returns the estimation of
     MI with the size of the tree previous and after the regularization
@@ -25,10 +25,10 @@ def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float =
     y: np.ndarray
         Samples of Y
     l_bn: float
-        Exponent of the TSP cells refinement threshold, note that bn = w_bn * n**l_bn, this value must be in the
+        Exponent of the TSP cells refinement threshold, note that bn = w_bn * n**(-l_bn), this value must be in the
         interval (0, 1/3)
     w_bn: float
-        Weighting factor of the TSP cells refinement threshold, note that bn = w_bn * n**l_bn
+        Weighting factor of the TSP cells refinement threshold, note that bn = w_bn * n**(-l_bn)
     lambda_factor: float
         Regularization factor for the tree structured partitions
 
@@ -41,8 +41,8 @@ def estimate_mi(x: np.ndarray, y: np.ndarray, l_bn: float = 0.167, w_bn: float =
         - The estimated mutual information previous to the regularization
         - The size of the tree previous to the regularization
     """
-    x = np.copy(reshape_array_as_2d(x), order='F')
-    y = np.copy(reshape_array_as_2d(y), order='F')
+    x = reshape_array_as_2d(x)
+    y = reshape_array_as_2d(y)
     tsp = TSP(l_bn=l_bn, w_bn=w_bn, lambda_factor=lambda_factor)
     tsp.grow(x=x, y=y)
     prev_size: int = tsp.size()
@@ -68,10 +68,10 @@ def compute_emi_evolution(x: np.ndarray, y: np.ndarray, stride: int = 1, l_bn: f
     stride: int
         The step size of the numbers of samples that are considered over the iterations
     l_bn: float
-        Exponent of the TSP cells refinement threshold, note that bn = w_bn * n**l_bn
+        Exponent of the TSP cells refinement threshold, note that bn = w_bn * n**(-l_bn), this value must be in the
+        interval (0, 1/3)
     w_bn: float
-        Weighting factor of the TSP cells refinement threshold, note that bn = w_bn * n**l_bn, this value must be
-        in the interval (0, 1/3)
+        Weighting factor of the TSP cells refinement threshold, note that bn = w_bn * n**(-l_bn)
     lambda_factor: float
         Regularization factor for the tree structured partitions
     show_tqdm: bool
@@ -97,7 +97,7 @@ def compute_emi_evolution(x: np.ndarray, y: np.ndarray, stride: int = 1, l_bn: f
     --------
     The documentation of the function estimate_mi
     """
-    if stride <= 0 or type(stride) != int:
+    if not isinstance(stride, (int, np.integer)) or stride <= 0:
         raise ValueError("The stride must be a positive integer")
     min_sample_count: int = min(x.shape[0], y.shape[0])
     if stride > min_sample_count:
