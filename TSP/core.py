@@ -13,6 +13,7 @@ from itertools import zip_longest
 
 import numpy as np
 import matplotlib.pyplot as plt
+from TSP import break_even_cache
 from TSP.tsp_node import TSPNode
 
 # Sample sizes tried to find when this machine benefits from a second thread
@@ -22,8 +23,19 @@ CALIBRATION_SIZES = (5000, 10000, 20000, 40000, 80000)
 @functools.cache
 def parallel_break_even():
     """
-    Measures in this machine the lowest number of samples for which two threads grow a tree faster than one. It is done
-    once per process.
+    Returns the lowest number of samples for which two threads grow a tree faster than one in this machine. It is
+    measured if it is not in the cache, see TSP.break_even_cache.
+    """
+    break_even = break_even_cache.load(valid_values=(*CALIBRATION_SIZES, float("inf")))
+    if break_even is None:
+        break_even = measure_parallel_break_even()
+        break_even_cache.store(break_even)
+    return break_even
+
+
+def measure_parallel_break_even():
+    """
+    Measures in this machine the lowest number of samples for which two threads grow a tree faster than one.
 
     Returns
     -------
@@ -71,8 +83,8 @@ class TSP:
             Seed of the "random" order, ignored otherwise.
         parallel : bool
             If True, the tree is grown with several threads when there are enough samples to benefit from it. Each
-            machine measures how many are enough the first time it is needed, see parallel_break_even. The results
-            are the same.
+            machine measures how many are enough and stores it in the cache folder of the user, see
+            TSP.break_even_cache. The results are the same.
 
         Raises
         ------

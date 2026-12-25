@@ -55,7 +55,7 @@ def test_threads_depend_on_the_machine(monkeypatch, cpus, break_even, n, depth):
 def test_break_even_is_the_first_size_with_a_gain(monkeypatch, double_times, expected):
     times = iter([t for double in double_times for t in (1.0, double)])
     monkeypatch.setattr(core.timeit, "repeat", lambda *args, **kwargs: [next(times)])
-    assert core.parallel_break_even.__wrapped__() == expected
+    assert core.measure_parallel_break_even() == expected
 
 
 def test_small_samples_do_not_trigger_the_measurement(monkeypatch):
