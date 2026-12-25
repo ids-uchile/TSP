@@ -46,6 +46,7 @@ class ContinuousGaussian(AbstractDistribution):
         self.parameter = parameter
 
     def gen_data(self, sample_size: int) -> np.ndarray:
+        self._check_parameter_is_set()
         return self.random_generator.multivariate_normal(
             mean=(0, 0), cov=((1, self.parameter), (self.parameter, 1)), size=sample_size
         )

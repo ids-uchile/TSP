@@ -46,6 +46,7 @@ class ContinuousUniform(AbstractDistribution):
         self.parameter = parameter
 
     def gen_data(self, sample_size: int) -> np.ndarray:
+        self._check_parameter_is_set()
         x: np.ndarray = self.random_generator.uniform(low=0.0, high=1.0, size=sample_size)
         y: np.ndarray = self.parameter*x + self.random_generator.uniform(low=0.0, high=1.0, size=sample_size)
         return np.stack(arrays=(x, y), axis=1)
