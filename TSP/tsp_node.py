@@ -127,6 +127,11 @@ class TSPNode:
         -------
         TSPNode
             The newly created node (this node) after potential recursive splitting.
+
+        Raises
+        ------
+        ValueError
+            If the samples at both sides of a split have the same value.
         """
 
         # Ensure nodeIdx is a NumPy array (important for advanced indexing)
@@ -176,6 +181,11 @@ class TSPNode:
             left_max = np.max(projectedData[idx_partitioned[:medianIdx]])
             right_min = np.min(projectedData[idx_partitioned[medianIdx:]])
             mean = (left_max + right_min) / 2
+            if not left_max < mean < right_min:
+                raise ValueError(
+                    f"Dimension {proj_axis} has repeated values where a cell must be split; the estimator assumes "
+                    "continuous variables. Consider adding a small noise to discrete or rounded data."
+                )
 
             # Update bounds for left and right children
             leftUpper = upperBounds.copy()

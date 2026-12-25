@@ -28,10 +28,14 @@ class TSP:
         Raises
         ------
         ValueError
-            If l_bn is not in (0, 1/3).
+            If l_bn is not in (0, 1/3), w_bn is not positive or lambda_factor is negative.
         """
         if l_bn >= 1/3.0 or l_bn <= 0:
             raise ValueError("Parameter `l_bn` must belong to the interval (0, 1/3).")
+        if not w_bn > 0:
+            raise ValueError("Parameter `w_bn` must be positive.")
+        if not lambda_factor >= 0:
+            raise ValueError("Parameter `lambda_factor` must be non-negative.")
         
         self.l_bn = l_bn
         self.w_bn = w_bn
@@ -58,7 +62,12 @@ class TSP:
             Data samples for the first variable (X). Must be 2D: shape (n_samples, x_dim).
         y : array-like
             Data samples for the second variable (Y). Must be 2D: shape (n_samples, y_dim).
-        
+
+        Raises
+        ------
+        ValueError
+            If the samples have NaN or infinite values, or if a cell cannot be split because of repeated values.
+
         Notes
         -----
         This method updates:
@@ -66,21 +75,19 @@ class TSP:
             - self.tsp_emi, self.tsp_size, and self.tsp_partitions based on the grown tree.
         """
         # Convert inputs to NumPy arrays if they aren't already
-        x = np.asarray(x)
-        y = np.asarray(y)
+        x = np.asarray(x, dtype=float)
+        y = np.asarray(y, dtype=float)
 
         # Concatenate X and Y into a single data array
         data = np.concatenate((x, y), axis=1)
+        if not np.isfinite(data).all():
+            raise ValueError("The samples must not contain NaN or infinite values.")
 
         # Number of samples and dimensions
-        self.n_samples = data.shape[0]
-        self.dim = data.shape[1]
-        
-        # Create a root node
-        self.root = TSPNode()
+        n_samples, dim = data.shape
 
         # Determine critical mass kn = ceil(w_bn * n^(1 - l_bn))
-        self.kn = np.ceil(self.w_bn * (self.n_samples ** (1 - self.l_bn)))
+        kn = np.ceil(self.w_bn * (n_samples ** (1 - self.l_bn)))
 
         # Define the global bounds for all dimensions
         lowerBounds = np.min(data, axis=0) - 0.001
@@ -90,22 +97,27 @@ class TSP:
         Xdim_indicator = [True] * x.shape[1] + [False] * y.shape[1]
 
         # Indices of every sample in the whole space
-        nodeIdx = np.arange(self.n_samples, dtype=int)
+        nodeIdx = np.arange(n_samples, dtype=int)
 
         # Grow the tree from the root
-        self.root = self.root.grow(
+        root = TSPNode().grow(
             None,                   
             nodeIdx,               
             data,
             lowerBounds,
             upperBounds,
             Xdim_indicator,
-            self.dim,
-            self.kn,
+            dim,
+            kn,
             projDim=0
         )
 
-        # After full growth, collect results
+        # After full growth, collect results; a failed growth leaves the previous state untouched
+        self.root = root
+        self.kn = kn
+        self.n_samples = n_samples
+        self.dim = dim
+        self.is_regularized = False
         self.tsp_emi = self.root.getEMI()
         self.tsp_size = self.root.getSize()
         self.tsp_partitions = self.root.getPartitions()
@@ -397,10 +409,10 @@ class TSP:
         Raises
         ------
         RuntimeError
-            If the tree has not been grown (self.root is None).
+            If the tree has not been regularized.
         """
-        if self.root is None:
-            raise RuntimeError("The TSP must be grown first.")
+        if not self.is_regularized:
+            raise RuntimeError("The TSP must be regularized before obtaining the regularized size.")
         return self.tsp_reg_size
 
     def partitions(self):
