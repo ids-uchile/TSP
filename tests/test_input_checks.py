@@ -20,9 +20,9 @@ def test_invalid_parameters_are_rejected(kwargs):
 
 
 def test_ties_on_a_split_are_rejected():
-    x = np.random.default_rng(0).integers(0, 2, 1000)
+    x, y = gaussian(0.5, 1000)
     with pytest.raises(ValueError, match="repeated values"):
-        estimate_mi(x, x)
+        estimate_mi(x > 0, y)
 
 
 def test_ties_away_from_the_splits_are_accepted():

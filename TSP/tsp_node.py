@@ -62,6 +62,10 @@ def filter_in_bounds(data, idx_array, lower_bounds, upper_bounds, Xdim_indicator
     return out_idx[:count]
 
 
+class RepeatedValuesError(ValueError):
+    """A cell cannot be split because the samples at both sides of the split have the same value"""
+
+
 class TSPNode:
     """
     TSPNode represents a node (space partition) in the tree structure used for 
@@ -134,7 +138,7 @@ class TSPNode:
 
         Raises
         ------
-        ValueError
+        RepeatedValuesError
             If the samples at both sides of a split have the same value.
         """
 
@@ -186,7 +190,7 @@ class TSPNode:
             right_min = np.min(projectedData[idx_partitioned[medianIdx:]])
             mean = (left_max + right_min) / 2
             if not left_max < mean < right_min:
-                raise ValueError(
+                raise RepeatedValuesError(
                     f"Dimension {proj_axis} has repeated values where a cell must be split; the estimator assumes "
                     "continuous variables. Consider adding a small noise to discrete or rounded data."
                 )

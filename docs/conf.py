@@ -27,6 +27,7 @@ nb_execution_raise_on_error = True
 nb_execution_timeout = 300
 # The warnings show the folders of the machine that builds the site
 nb_output_stderr = "remove"
+nb_merge_streams = True
 os.environ["MATPLOTLIBRC"] = str(Path(__file__).parent / "matplotlibrc")
 
 autoclass_content = "both"

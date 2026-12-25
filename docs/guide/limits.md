@@ -67,7 +67,7 @@ The tree has around $\log_2(1/b_n)$ levels: 6 with 2000 samples, 7 with 200,000.
 
 ## Repeated values
 
-They are rejected when a split falls on them, see [discrete or rounded data](../tutorials/discrete-data.md).
+They are rejected when a split falls on them. If both variables are discrete, `discrete_mi` is a better choice, see [discrete or rounded data](../tutorials/discrete-data.md).
 
 ## The order of the variables
 

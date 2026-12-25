@@ -25,7 +25,7 @@ print(tsp.plain_reg_emi())  # In bits; the true value is 0.5
 ## Where to go
 
 - **New here?** [Install the package](installation.md) and follow [your first estimate](tutorials/first-estimate.md).
-- **Discrete or rounded data?** Read [this tutorial](tutorials/discrete-data.md) first, the estimator needs some noise in them.
+- **Discrete or rounded data?** Read [this tutorial](tutorials/discrete-data.md) first, TSP may not be the right tool.
 - **Vectors or large samples?** See [several dimensions](tutorials/several-dimensions.md) and [large samples](tutorials/large-samples.md).
 - **Can I trust the number?** See [how it works](guide/how-it-works.md) and [its limits](guide/limits.md).
 

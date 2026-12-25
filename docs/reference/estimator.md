@@ -12,4 +12,5 @@
 ```{eval-rst}
 .. autofunction:: TSP.estimate_mi
 .. autofunction:: TSP.compute_emi_evolution
+.. autofunction:: TSP.discrete_mi
 ```
