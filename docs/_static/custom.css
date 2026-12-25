@@ -11,3 +11,7 @@
   font-size: var(--sidebar-caption-font-size);
   text-align: center;
 }
+
+.cell_output pre {
+  white-space: pre-wrap;
+}

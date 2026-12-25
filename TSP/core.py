@@ -14,7 +14,8 @@ from itertools import zip_longest
 import numpy as np
 import matplotlib.pyplot as plt
 from TSP import break_even_cache
-from TSP.tsp_node import TSPNode
+from TSP.discrete import symbols_to_count
+from TSP.tsp_node import RepeatedValuesError, TSPNode
 
 # Sample sizes tried to find when this machine benefits from a second thread
 CALIBRATION_SIZES = (5000, 10000, 20000, 40000, 80000)
@@ -163,7 +164,8 @@ class TSP:
         Raises
         ------
         ValueError
-            If the samples have NaN or infinite values, if a cell cannot be split because of repeated values,
+            If the samples have NaN or infinite values, if a cell cannot be split because of repeated values
+            (the message suggests TSP.discrete_mi if both X and Y look discrete),
             or if a custom split order does not match the dimensions.
 
         Notes
@@ -198,18 +200,28 @@ class TSP:
         nodeIdx = np.arange(n_samples, dtype=int)
 
         # Grow the tree from the root
-        root = TSPNode().grow(
-            None,                   
-            nodeIdx,               
-            data,
-            lowerBounds,
-            upperBounds,
-            Xdim_indicator,
-            self._split_dims(x.shape[1], y.shape[1]),
-            kn,
-            projDim=0,
-            parallelDepth=self._parallel_depth(n_samples)
-        )
+        try:
+            root = TSPNode().grow(
+                None,
+                nodeIdx,
+                data,
+                lowerBounds,
+                upperBounds,
+                Xdim_indicator,
+                self._split_dims(x.shape[1], y.shape[1]),
+                kn,
+                projDim=0,
+                parallelDepth=self._parallel_depth(n_samples)
+            )
+        except RepeatedValuesError as error:
+            symbols = symbols_to_count(x, y)
+            if symbols is None:
+                raise
+            raise RepeatedValuesError(
+                f"Both X and Y look discrete, with {symbols[0]} and {symbols[1]} different values, and TSP is meant for "
+                "continuous variables. Counting is more accurate here: use TSP.discrete_mi(x, y). To use TSP anyway, "
+                "add a small noise to both."
+            ) from error
 
         # After full growth, collect results; a failed growth leaves the previous state untouched
         self.root = root
