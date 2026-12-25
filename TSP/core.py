@@ -6,12 +6,14 @@ such as empirical MI, regularized MI and tree size.
 Maximiliano Rojas - Information and Decision System Group - Universidad de Chile
 """
 
+from itertools import zip_longest
+
 import numpy as np
 import matplotlib.pyplot as plt
 from TSP.tsp_node import TSPNode
 
 class TSP:
-    def __init__(self, l_bn=0.167, w_bn=5e-2, lambda_factor=2.3e-5):
+    def __init__(self, l_bn=0.167, w_bn=5e-2, lambda_factor=2.3e-5, split_order="alternate", seed=None):
         """
         Initialize the TSP instance with the necessary hyperparameters 
         for tree construction and regularization.
@@ -24,11 +26,22 @@ class TSP:
             Weighting factor of the critical mass, bn = w_bn * n**(-l_bn).
         lambda_factor : float
             Regularization parameter.
-        
+        split_order : str or sequence of int
+            Order in which the dimensions are split, it is repeated until the cells reach the critical mass:
+            - "alternate": one dimension of X, one of Y, and so on.
+            - "sequential": every dimension of X, then every dimension of Y.
+            - "random": a random permutation of the dimensions, drawn once per tree.
+            - A sequence with the indices of the dimensions, those of Y come after those of X. It must have every
+              dimension, and it can repeat them, e.g., (0, 2, 1, 2) for a 2D X and a 1D Y.
+            A tree has around log2(1/bn) levels, the dimensions that come later in the order are not split. If this
+            leaves out X or Y, the estimate is 0; this can happen with "sequential", "random" or a custom order.
+        seed : int or None
+            Seed of the "random" order, ignored otherwise.
+
         Raises
         ------
         ValueError
-            If l_bn is not in (0, 1/3), w_bn is not positive or lambda_factor is negative.
+            If l_bn is not in (0, 1/3), w_bn is not positive, lambda_factor is negative or split_order is unknown.
         """
         if l_bn >= 1/3.0 or l_bn <= 0:
             raise ValueError("Parameter `l_bn` must belong to the interval (0, 1/3).")
@@ -36,11 +49,15 @@ class TSP:
             raise ValueError("Parameter `w_bn` must be positive.")
         if not lambda_factor >= 0:
             raise ValueError("Parameter `lambda_factor` must be non-negative.")
+        if isinstance(split_order, str) and split_order not in ("alternate", "sequential", "random"):
+            raise ValueError("Parameter `split_order` must be 'alternate', 'sequential', 'random' or a sequence.")
         
         self.l_bn = l_bn
         self.w_bn = w_bn
         self.kn = 0
         self._lambda = lambda_factor
+        self.split_order = split_order
+        self.seed = seed
         self.root = None
         self.dim = 0
         self.n_samples = 0
@@ -51,6 +68,23 @@ class TSP:
         self.tsp_plain_reg_emi = 0.0
         self.tsp_partitions = []
         self.is_regularized = False
+
+    def _split_dims(self, x_dim, y_dim):
+        """
+        Returns the list of dimension indices given by self.split_order for the dimensions of X and Y.
+        """
+        dim = x_dim + y_dim
+        if not isinstance(self.split_order, str):
+            dims = list(self.split_order)
+            if set(dims) != set(range(dim)):
+                raise ValueError(f"Parameter `split_order` must have every dimension from 0 to {dim - 1}.")
+            return dims
+        if self.split_order == "random":
+            return np.random.default_rng(self.seed).permutation(dim).tolist()
+        if self.split_order == "sequential":
+            return list(range(dim))
+        pairs = zip_longest(range(x_dim), range(x_dim, dim))
+        return [d for pair in pairs for d in pair if d is not None]
 
     def grow(self, x, y):
         """
@@ -67,7 +101,8 @@ class TSP:
         Raises
         ------
         ValueError
-            If the samples have NaN or infinite values, or if a cell cannot be split because of repeated values.
+            If the samples have NaN or infinite values, if a cell cannot be split because of repeated values,
+            or if a custom split order does not match the dimensions.
 
         Notes
         -----
@@ -108,7 +143,7 @@ class TSP:
             lowerBounds,
             upperBounds,
             Xdim_indicator,
-            dim,
+            self._split_dims(x.shape[1], y.shape[1]),
             kn,
             projDim=0
         )
