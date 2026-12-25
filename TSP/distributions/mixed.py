@@ -32,7 +32,7 @@ class Mixed(AbstractDistribution):
 
     def get_parameter(self, ami: float, n_symbols: Optional[int] = None) -> float:
         self._check_get_parameter_arguments_on_discrete(ami=ami, n_symbols=n_symbols)
-        return ami/np.log2(n_symbols)
+        return ami/np.log2(n_symbols) if ami > 0 else 0.0
 
     def set_parameter(
         self, parameter: float, n_symbols: Optional[int] = None, continuous_noise: Optional[float] = None,
@@ -44,6 +44,7 @@ class Mixed(AbstractDistribution):
         )
 
     def gen_data(self, sample_size: int) -> np.ndarray:
+        self._check_parameter_is_set()
         y: np.ndarray = self.random_generator.integers(low=1, high=self.n_symbols+1, size=sample_size)
         x: np.ndarray = self.random_generator.uniform(low=0.0, high=1.0, size=sample_size)
         x[x > 1-self.parameter] += self.parameter*(y[x > 1-self.parameter]-1)

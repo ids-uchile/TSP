@@ -4,7 +4,7 @@ Discrete joint distribution, that corresponds to both discrete marginals, see cl
 Camilo Ramírez C. - FCFM - Universidad de Chile
 """
 from .abstract_distribution import AbstractDistribution
-from scipy.optimize import newton as newton_raphson_method
+from scipy.optimize import brentq
 from typing import Optional
 
 import numpy as np
@@ -38,19 +38,9 @@ class Discrete(AbstractDistribution):
 
     def get_parameter(self, ami: float, n_symbols: Optional[int] = None) -> float:
         self._check_get_parameter_arguments_on_discrete(ami=ami, n_symbols=n_symbols)
-        if ami == 0.0:
-            return 0.0
-        elif ami == np.log2(n_symbols):
-            return 1.0
-        else:
-            return newton_raphson_method(
-                func=lambda x: (
-                    (1+x*(n_symbols-1))*np.log2(1+x*(n_symbols-1))/n_symbols
-                    + (n_symbols-1)*(1-x)*np.log2(1-x)/n_symbols - ami
-                ), x0=0.5,
-                fprime=lambda x: (n_symbols-1)*(np.log2(1+x*(n_symbols-1))-np.log2(1-x))/n_symbols,
-                fprime2=lambda x: np.log2(np.e)*(n_symbols-1)/((1+x*(n_symbols-1))*(1-x))
-            )
+        if ami == np.log2(n_symbols):
+            return float(ami > 0)
+        return brentq(f=lambda k: self.get_ami(parameter=k, n_symbols=n_symbols) - ami, a=0.0, b=1.0)
 
     def set_parameter(
         self, parameter: float, n_symbols: Optional[int] = None, continuous_noise: Optional[float] = None,
@@ -62,6 +52,7 @@ class Discrete(AbstractDistribution):
         )
 
     def gen_data(self, sample_size: int) -> np.ndarray:
+        self._check_parameter_is_set()
         p_array: np.ndarray = (1+self.parameter*(self.n_symbols-1))/self.n_symbols**2 * np.eye(N=self.n_symbols)
         p_array[p_array == 0] = (1-self.parameter)/self.n_symbols**2
         data: np.ndarray = self.random_generator.choice(a=self.n_symbols**2, size=sample_size, p=p_array.flatten())
@@ -73,6 +64,6 @@ class Discrete(AbstractDistribution):
             shuffling_array: np.ndarray = np.arange(self.n_symbols)
             self.random_generator.shuffle(shuffling_array)
             x = shuffling_array[x]
-        x = x.astype(float) + self.random_generator.uniform(low=-self.continuous_noise, high=self.continuous_noise, size=sample_size) + 1
-        y = y.astype(float) + self.random_generator.uniform(low=-self.continuous_noise, high=self.continuous_noise, size=sample_size) + 1
+        x = x.astype(float) + self.random_generator.uniform(low=0.0, high=self.continuous_noise, size=sample_size) + 1
+        y = y.astype(float) + self.random_generator.uniform(low=0.0, high=self.continuous_noise, size=sample_size) + 1
         return np.stack(arrays=(x, y), axis=1)

@@ -302,7 +302,7 @@ def plot_delta_matrix(
     img: image.AxesImage = ax.imshow(
         matrix, cmap=color_map, norm=colors.LogNorm(vmin=v_min, vmax=v_max) if log_scale else None,
         extent=[min_delta2, max_delta2, min_delta1, max_delta1], interpolation=None if interpolate else "none",
-        vmin=None if log_scale else v_min, vmax=None if log_scale else None
+        vmin=None if log_scale else v_min, vmax=None if log_scale else v_max
     )
     fig.colorbar(img, ax=ax, label=color_bar_map_label, fraction=0.046, pad=0.04)
     fig.tight_layout()
@@ -356,7 +356,7 @@ def animate_emi_evolution_matrix(
     fig, ax = plt.subplots(nrows=1, ncols=1, figsize=fig_size)
     # Colormap building
     norm: colors.Normalize = colors.Normalize(vmin=0.0, vmax=max_value, clip=False)
-    c_map: colors.LinearSegmentedColormap = cm.get_cmap(name=color_map_str, lut=8192)
+    c_map: colors.LinearSegmentedColormap = plt.get_cmap(name=color_map_str, lut=8192)
     mappable: cm.ScalarMappable = cm.ScalarMappable(norm=norm, cmap=c_map)
     fig.colorbar(mappable=mappable, ax=ax, fraction=0.046, pad=0.04)
     # Axes image initialization
@@ -443,18 +443,9 @@ def gen_drift_delta_evolution(
     An array of th delta-evolution with the drift failure
     """
     delta_array: np.ndarray = np.zeros(shape=(n_samples, 2))
-    delta_0_step: float = final_delta[0]/(failure_stop-failure_start+1)
-    delta_1_step: float = final_delta[1]/(failure_stop-failure_start+1)
-    if delta_0_step == 0.0:
-        delta_0_range = np.zeros(shape=failure_stop - failure_start + 2)
-    else:
-        delta_0_range: np.ndarray = np.arange(start=0.0, stop=final_delta[0] + delta_0_step, step=delta_0_step)
-    if delta_1_step == 0.0:
-        delta_1_range = np.zeros(shape=failure_stop - failure_start + 2)
-    else:
-        delta_1_range: np.ndarray = np.arange(start=0.0, stop=final_delta[1] + delta_1_step, step=delta_1_step)
-    delta_array[failure_start-1:failure_stop+1, 0] = delta_0_range
-    delta_array[failure_start-1:failure_stop+1, 1] = delta_1_range
+    delta_array[failure_start-1:failure_stop+1] = np.linspace(
+        start=(0.0, 0.0), stop=final_delta[:2], num=failure_stop-failure_start+2
+    )
     delta_array[failure_stop+1:, 0] = final_delta[0]
     delta_array[failure_stop+1:, 1] = final_delta[1]
     return delta_array

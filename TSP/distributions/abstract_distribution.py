@@ -164,6 +164,13 @@ class AbstractDistribution(abc.ABC):
         """
         pass
 
+    def _check_parameter_is_set(self) -> None:
+        """
+        Auxiliary method that raises a RuntimeError if the method set_parameter has not been called yet
+        """
+        if self.parameter is None:
+            raise RuntimeError("The parameters must be set before generating data, see set_parameter")
+
     def _set_parameter_arguments_on_discrete(
         self, parameter: float, n_symbols: Optional[int] = None, continuous_noise: Optional[float] = None,
         discrete_shuffling: Optional[str] = None
@@ -193,7 +200,9 @@ class AbstractDistribution(abc.ABC):
         self.parameter = parameter
         self.continuous_noise = continuous_noise
         self.discrete_shuffling = discrete_shuffling
-        if self.discrete_shuffling == "fixed" and self.n_symbols != n_symbols:
+        if self.n_symbols != n_symbols:
+            self.fixed_shuffling_array = None
+        if self.discrete_shuffling == "fixed" and self.fixed_shuffling_array is None:
             self.fixed_shuffling_array = np.arange(n_symbols)
             self.random_generator.shuffle(x=self.fixed_shuffling_array)
         self.n_symbols = n_symbols
@@ -218,7 +227,7 @@ class AbstractDistribution(abc.ABC):
             raise ValueError("The number of symbols must be a positive value")
         if ami < 0:
             raise ValueError("The AMI must be a non-negative number")
-        if n_symbols < 2**ami:
+        if ami > np.log2(n_symbols):
             raise ValueError(
                 f"The number of symbols is not enough to reach the desired AMI, the minimum required number of "
                 f"symbols is {np.ceil(2 ** ami)}"
