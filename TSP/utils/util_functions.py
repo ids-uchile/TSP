@@ -391,7 +391,8 @@ def animate_emi_evolution_matrix(
     return animation, writer
 
 
-def print_emi_output(post_emi: float, post_size: int, prev_emi: float, prev_size: int) -> None:
+def print_emi_output(post_emi: float, post_size: int, prev_emi: float, prev_size: int,
+                     plain_post_emi: float) -> None:
     """
     Prints the output of the function estimate_mi in a nice way
 
@@ -405,6 +406,8 @@ def print_emi_output(post_emi: float, post_size: int, prev_emi: float, prev_size
         The estimated mutual information previous to the regularization
     prev_size: int
         The size of the tree previous to the regularization
+    plain_post_emi: float
+        The estimated mutual information after the regularization, without subtracting the complexity penalty
     """
     print("Results of the estimation of mutual information (EMI)\n")
     print("Results previous of the tree regularization")
@@ -412,7 +415,8 @@ def print_emi_output(post_emi: float, post_size: int, prev_emi: float, prev_size
     print(f"EMI value: {round(prev_emi, 3)}\n")
     print("Results after the tree regularization")
     print(f"Size: {post_size}")
-    print(f"EMI value: {round(post_emi, 3)}\n")
+    print(f"EMI value: {round(plain_post_emi, 3)}")
+    print(f"EMI value minus the complexity penalty: {round(post_emi, 3)}\n")
 
 
 def gen_drift_delta_evolution(

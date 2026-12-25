@@ -44,7 +44,8 @@ tsp.regularize()
 
 # Get the regularized TSP size and estimated mutual information
 reg_size = tsp.reg_size()
-reg_emi = tsp.reg_emi()
+reg_emi = tsp.reg_emi()  # Minus the complexity penalty
+plain_reg_emi = tsp.plain_reg_emi()  # Without subtracting it
 
 # Visualize the space partitions in a 2D scenario
 tsp.visualize(X, Y)

@@ -48,6 +48,7 @@ class TSP:
         self.tsp_reg_size = 0
         self.tsp_emi = 0.0
         self.tsp_reg_emi = 0.0
+        self.tsp_plain_reg_emi = 0.0
         self.tsp_partitions = []
         self.is_regularized = False
 
@@ -134,10 +135,9 @@ class TSP:
 
         Notes
         -----
-        - Uses self.minimum_cost_trees to obtain the mutual information (EMI) 
-          for every minimal-cost tree.
-        - Employs a cost function with a regularization term determined by self._lambda.
-        - Updates self.tsp_reg_emi and self.tsp_reg_size with the best result.
+        - Uses TSPNode.getBestEMIs to obtain the highest EMI among the pruned trees of every size.
+        - The paper has no lambda_factor (i.e., it is 1), but its penalty is too large to be used in practice.
+        - Updates self.tsp_reg_emi, self.tsp_plain_reg_emi and self.tsp_reg_size with the best result.
         """
         # A grown tree is required
         if self.root is None:
@@ -146,105 +146,26 @@ class TSP:
         # The size (number of leaves) of the full-grown tree
         full_tree_size = self.tsp_size
 
-        # Regularizer terms
-        bn = self.w_bn * np.power(self.n_samples, -self.l_bn)
-        inv_deltan = np.exp(self.n_samples ** (1/3.0))
+        # Penalty of every tree size, eqs. (15) and (23) of the paper with delta_n = exp(-n**(1/3)). The trivial
+        # partition has no estimation error, thus its penalty is 0 (Section VII)
+        n = self.n_samples
+        bn = self.w_bn * n ** -self.l_bn
+        sizes = np.arange(2, full_tree_size + 1)
+        log_delta = np.log(8) + n ** (1/3) - np.log(bn)
+        dim_log = (self.dim + 1) * np.log(2) + self.dim * np.log(n)
+        penalties = np.zeros(full_tree_size)
+        penalties[1:] = self._lambda * (12.0 / bn) * np.sqrt(8.0 / n * (log_delta + sizes * dim_log))
 
-        # Build array of EMI values for each minimal-cost tree size
-        treesEMI = np.zeros(full_tree_size)
-        self.minimum_cost_trees(treesEMI, full_tree_size)
-
-        # We will look for the optimal cost and size
-        optimal_cost = -treesEMI[0]
-        optimal_size = 1
-
-        # Precompute repeated logs and constants
-        constant_term = 8.0 / self.n_samples
-        dim_log = (self.dim + 1) * np.log(2) + self.dim * np.log(self.n_samples)
-        log_inv = np.log(8 * inv_deltan)
-
-        # Evaluate cost for every minimum-cost tree size from 2..full_tree_size
-        for k in range(2, full_tree_size + 1):
-            # Epsilon depends on k
-            cost_arg = log_inv + k * dim_log
-            epsilon = (12.0 / bn) * np.sqrt(constant_term * cost_arg)
-
-            cost = -treesEMI[k - 1] + self._lambda * epsilon
-
-            # Update optimal cost/size if improved
-            if cost < optimal_cost:
-                optimal_cost = cost
-                optimal_size = k
+        # Penalized EMI of the best pruned tree of every size, eqs. (24) and (25)
+        treesEMI = self.root.getBestEMIs()
+        penalizedEMI = treesEMI - penalties
+        best = np.argmax(penalizedEMI)
 
         # Once pruned, store the results
-        self.tsp_reg_emi = -optimal_cost
-        self.tsp_reg_size = optimal_size
+        self.tsp_reg_emi = penalizedEMI[best]
+        self.tsp_plain_reg_emi = treesEMI[best]
+        self.tsp_reg_size = int(best) + 1
         self.is_regularized = True
-
-    def minimum_cost_trees(self, treesEMI, full_tree_size):
-        """
-        This method computes EMI values for all possible "minimum cost" trees 
-        by iteratively splitting the leaf with the maximum absoluteCMIgain 
-        and storing partial EMI sums in `treesEMI`.
-
-        Parameters
-        ----------
-        treesEMI : np.ndarray
-            A 1D array (length full_tree_size) where each index k will store
-            the EMI value for the minimum-cost tree of size k+1.
-        full_tree_size : int
-            Total number of leaves (size of the fully grown tree).
-
-        Notes
-        -----
-        - The first element of treesEMI (for tree size=1) remains 0.
-        - The method repeatedly expands the leaf with the highest absoluteCMIgain
-          and updates the EMI accordingly.
-        - Calls subadditive_insert(...) to maintain leaves in ascending 
-          order of absoluteCMIgain.
-        """
-        # Array of leaves. Each index in `leaves` will eventually point to a leaf in the tree.
-        leaves = [None] * full_tree_size
-        leaves[0] = self.root
-
-        # By definition, the tree of size=1 has EMI = 0
-        # So treesEMI[0] is already 0 by default
-
-        for k in range(full_tree_size - 1):
-            # Leaf to expand = the leaf with highest absoluteCMIgain among existing leaves
-            leaf_maxCMI = leaves[k]
-
-            # EMI for tree of size k+1 = EMI of tree of size k + absoluteCMIgain of chosen leaf
-            treesEMI[k + 1] = treesEMI[k] + leaf_maxCMI.absoluteCMIgain
-
-            # Insert left & right children into `leaves`, maintaining ascending absoluteCMIgain
-            self.subadditive_insert(leaf_maxCMI.left, leaves, k)
-            self.subadditive_insert(leaf_maxCMI.right, leaves, k + 1)
-
-    def subadditive_insert(self, new_leaf, leaves, j):
-        """
-        Replaces bubble-sort with a single-pass insertion from right to left.
-        This yields the same final ordering as the old bubble-sort approach 
-        (ascending absoluteCMIgain) but more efficiently.
-
-        Parameters
-        ----------
-        new_leaf : TSPNode
-            The newly expanded child leaf to insert into the list.
-        leaves : list of TSPNode
-            The collection of leaves being maintained in ascending order of absoluteCMIgain.
-        j : int
-            The initial index at which `new_leaf` is placed before insertion sort correction.
-        """
-        leaves[j] = new_leaf
-        new_gain = new_leaf.absoluteCMIgain
-
-        # We'll move left from j until we find the correct insertion point
-        i = j
-        while i > 0 and leaves[i - 1].absoluteCMIgain > new_gain:
-            # Swap adjacent leaves
-            leaves[i], leaves[i - 1] = leaves[i - 1], leaves[i]
-            i -= 1
 
     def visualize(self, x, y):
         """
@@ -377,6 +298,24 @@ class TSP:
         if not self.is_regularized:
             raise RuntimeError("The TSP must be regularized before obtaining the regularized EMI.")
         return self.tsp_reg_emi
+
+    def plain_reg_emi(self):
+        """
+        Returns the empirical mutual information of the pruned TSP tree without subtracting the complexity penalty.
+
+        Returns
+        -------
+        float
+            The EMI of the pruned tree (eq. 5 of the paper).
+
+        Raises
+        ------
+        RuntimeError
+            If the tree has not been regularized.
+        """
+        if not self.is_regularized:
+            raise RuntimeError("The TSP must be regularized before obtaining the regularized EMI.")
+        return self.tsp_plain_reg_emi
 
     def size(self):
         """
